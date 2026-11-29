@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HUXLEY Motion Prototype — Ilham</title>
+<style>
+  :root{
+    --bg:#000;
+    --fg:#f4f4f4;
+    --line:rgba(255,255,255,.2);
+    --muted:rgba(255,255,255,.55);
+    --nav-h:36px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Arial,Helvetica,sans-serif}
+  body{overflow-x:hidden}
+  a,button{color:inherit}
+  .nav{
+    position:fixed; inset:0 0 auto 0; height:var(--nav-h); z-index:1000;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 18px; background:#000; border-bottom:1px solid var(--line);
+    font:10px/1 "Courier New",monospace; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .nav span:last-child{color:var(--muted)}
+  .intro{
+    height:100vh; display:grid; place-items:center; padding:var(--nav-h) 7vw 0;
+    border-bottom:1px solid var(--line);
+  }
+  .intro-inner{width:min(1050px,100%); text-align:center}
+  .eyebrow{font:10px "Courier New",monospace; letter-spacing:.18em;color:var(--muted);margin-bottom:28px}
+  .intro h1{
+    margin:0; font-size:clamp(56px,11vw,170px); line-height:.82; letter-spacing:-.07em;
+    font-weight:700;
+  }
+  .intro p{margin:34px auto 0; max-width:570px; font:12px/1.6 "Courier New",monospace;color:var(--muted)}
+  .hint{margin-top:55px;font:9px "Courier New",monospace;letter-spacing:.18em;color:var(--muted)}
+  .divider{
+    height:82vh; min-height:420px; display:grid; place-items:center;
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    position:relative; background:#000;
+  }
+  .divider h2{
+    margin:0; font-size:clamp(58px,14vw,210px); line-height:.8; letter-spacing:-.075em;
+    font-weight:700; text-align:center; white-space:nowrap;
+  }
+
+  /* Long scroll area: ScrollTrigger pins the stage while the cards wipe. */
+  .story-pin{height:500vh; position:relative}
+  .story-stage{
+    height:100vh; position:relative; overflow:hidden; background:#000;
+  }
+  .card{
+    position:absolute; inset:0; display:grid; place-items:center; padding:var(--nav-h) 7vw 60px;
+    transform:none !important;
+    will-change:auto;
+    overflow:hidden;
+    background:transparent;
+    --visual-y:100%;
+  }
+  .card::before{
+    content:none;
+  }
+  .card::after{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.2) 42%,rgba(0,0,0,.72)),
+      radial-gradient(circle at center,rgba(0,0,0,.05),rgba(0,0,0,.58));
+    z-index:1;
+    transform:translateY(100%);
+    will-change:transform;
+    transform:translateY(var(--visual-y, 100%));
+  }
+  .card-art{
+    position:absolute; inset:0; width:100%; height:100%;
+    z-index:0; opacity:.9; filter:contrast(1.12);
+    transform:translateY(100%) scale(1.03);
+    transform-origin:center;
+    will-change:transform;
+  }
+  .card-content{
+    position:relative;
+    width:min(900px,100%);
+    text-align:center;
+    z-index:10;
+    transform:none !important;
+  }
+  .card-title,.card-body{
+    transform:none;
+  }
+  .card:nth-of-type(1){z-index:1}
+  .card:nth-of-type(2){z-index:2}
+  .card:nth-of-type(3){z-index:3}
+  .card:nth-of-type(4){z-index:4}
+  .card.base{transform:none !important}
+  .card-title{
+    margin:0 0 28px; font-size:clamp(30px,5vw,72px); line-height:.9;
+    letter-spacing:-.055em; font-weight:700;
+  }
+  .card-body{
+    max-width:520px; margin:0 auto; font:12px/1.65 "Courier New",monospace;
+    color:rgba(255,255,255,.78);
+  }
+  .char{
+    display:inline-block;
+    opacity:0;
+    transform:none !important;
+    translate:none !important;
+    position:relative;
+    top:0 !important;
+    left:0 !important;
+  }
+  .image-label{
+    position:absolute; top:56px; left:32px; z-index:30;
+    font:9px "Courier New",monospace; letter-spacing:.14em;
+    color:rgba(255,255,255,.5);
+  }
+  .visual-progress{
+    position:absolute;
+    left:32px;
+    right:32px;
+    bottom:10px;
+    height:2px;
+    z-index:40;
+    background:rgba(255,255,255,.18);
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .visual-progress-fill{
+    width:0%;
+    height:100%;
+    background:#fff;
+    transform-origin:left center;
+    will-change:width;
+  }
+  .hud{
+    position:absolute; left:32px; right:32px; bottom:28px; z-index:30;
+    display:flex; justify-content:space-between; align-items:center;
+    font:10px "Courier New",monospace; letter-spacing:.12em;
+    opacity:0; pointer-events:none;
+  }
+  .skip{
+    pointer-events:auto; cursor:pointer; background:none; border:0; padding:4px 0;
+    font:inherit; letter-spacing:inherit;
+  }
+  .skip:hover{color:#fff;text-decoration:underline}
+  .timeline{
+    height:100vh; min-height:500px; display:grid; place-items:center;
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    background:#000;
+  }
+  .timeline h2{
+    margin:0; text-align:center; font-size:clamp(52px,12vw,180px); line-height:.8;
+    letter-spacing:-.075em;
+  }
+  .footer-space{height:50vh;display:grid;place-items:center;color:var(--muted);font:10px "Courier New",monospace}
+  @media(max-width:600px){
+    .hud{left:18px;right:18px;bottom:20px}
+    .card{padding-left:22px;padding-right:22px}
+    .divider h2,.timeline h2{white-space:normal}
+  }
+</style>
+</head>
+<body>
+<header class="nav">
+  <span>ILHAM / PORTFOLIO</span>
+  <span>HUXLEY MOTION PROTOTYPE</span>
+</header>
+
+<section class="intro">
+  <div class="intro-inner">
+    <div class="eyebrow">SCROLL-DRIVEN CASE STUDY / 00:00</div>
+    <h1>ILHAM<br>MORSALIN</h1>
+    <p>A functional prototype of the HUXLEY-inspired HISTORY → stacked chapter wipe → STORY TIMELINE motion system described in the supplied motion specification.</p>
+    <div class="hint">↓ SCROLL TO ENTER HISTORY</div>
+  </div>
+</section>
+
+<section class="divider history">
+  <h2>HISTORY</h2>
+</section>
+
+<section class="story-pin" id="storyPin">
+  <div class="story-stage" id="storyStage">
+    <article class="card base" data-index="1"><svg class="card-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="g1" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#070707"/><stop offset=".5" stop-color="#303030"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient></defs>
+      <rect width="1600" height="1000" fill="url(#g1)"/>
+      <g fill="none" stroke="#aaa" stroke-opacity=".28">
+        <path d="M0 760 L500 310 L1050 760 L1600 180"/><path d="M100 1000 L650 400 L1200 1000"/>
+        <path d="M0 520 H1600"/><path d="M0 650 H1600"/><path d="M200 0 V1000"/><path d="M700 0 V1000"/><path d="M1200 0 V1000"/>
+      </g>
+      <g fill="#fff" opacity=".12"><rect x="300" y="250" width="80" height="510"/><rect x="440" y="170" width="130" height="590"/><rect x="650" y="320" width="180" height="440"/><rect x="930" y="210" width="95" height="550"/><rect x="1100" y="120" width="210" height="640"/></g>
+      <text x="80" y="120" fill="#fff" opacity=".35" font-family="monospace" font-size="26" letter-spacing="8">CITY / SYSTEM / 01</text>
+    </svg>
+      <div class="card-content">
+        <h3 class="card-title">MACHINE CITY</h3>
+        <p class="card-body">A metropolis engineered around precision, surveillance, velocity, and systems. Every street behaves like a machine; every citizen is another moving component.</p>
+      </div>
+    </article>
+    <article class="card" data-index="2"><svg class="card-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g2"><stop stop-color="#666"/><stop offset=".45" stop-color="#252525"/><stop offset="1" stop-color="#050505"/></radialGradient></defs>
+      <rect width="1600" height="1000" fill="url(#g2)"/>
+      <circle cx="800" cy="500" r="330" fill="none" stroke="#ddd" stroke-opacity=".2" stroke-width="2"/>
+      <circle cx="800" cy="500" r="220" fill="none" stroke="#ddd" stroke-opacity=".18"/>
+      <circle cx="800" cy="500" r="80" fill="#fff" opacity=".1"/>
+      <g stroke="#fff" stroke-opacity=".2"><path d="M800 0V1000"/><path d="M0 500H1600"/><path d="M230 180L1370 820"/><path d="M1370 180L230 820"/></g>
+      <g fill="#fff" opacity=".55"><circle cx="800" cy="170" r="5"/><circle cx="1115" cy="500" r="5"/><circle cx="800" cy="830" r="5"/><circle cx="485" cy="500" r="5"/></g>
+      <text x="80" y="120" fill="#fff" opacity=".35" font-family="monospace" font-size="26" letter-spacing="8">ORACLE / SIGNAL / 02</text>
+    </svg>
+      <div class="card-content">
+        <h3 class="card-title">THE ORACLE EMPIRE</h3>
+        <p class="card-body">Knowledge became infrastructure. Predictions shaped markets, governments, and daily life until the line between prophecy and computation disappeared completely.</p>
+      </div>
+    </article>
+    <article class="card" data-index="3"><svg class="card-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="1600" height="1000" fill="#080808"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".22">
+        <path d="M250 100 L800 900 L1350 100"/><path d="M400 100 L800 700 L1200 100"/>
+        <path d="M100 800 L800 220 L1500 800"/><path d="M0 870 L800 300 L1600 870"/>
+      </g>
+      <path d="M800 100 L800 900" stroke="#fff" stroke-opacity=".4"/>
+      <path d="M250 100 L1350 100" stroke="#fff" stroke-opacity=".15"/>
+      <g fill="#fff" opacity=".13"><path d="M760 170 L840 170 L970 690 L800 860 L630 690Z"/></g>
+      <text x="80" y="120" fill="#fff" opacity=".35" font-family="monospace" font-size="26" letter-spacing="8">RONIN / VECTOR / 03</text>
+    </svg>
+      <div class="card-content">
+        <h3 class="card-title">THE RONIN ARMY</h3>
+        <p class="card-body">Without a central master, autonomous fighters crossed the fractured world. They carried old codes into a new age where loyalty was rewritten as choice.</p>
+      </div>
+    </article>
+    <article class="card" data-index="4"><svg class="card-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g4"><stop stop-color="#777"/><stop offset=".35" stop-color="#333"/><stop offset="1" stop-color="#050505"/></radialGradient></defs>
+      <rect width="1600" height="1000" fill="url(#g4)"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".16">
+        <ellipse cx="800" cy="500" rx="610" ry="290"/><ellipse cx="800" cy="500" rx="430" ry="205"/><ellipse cx="800" cy="500" rx="250" ry="120"/>
+      </g>
+      <g fill="#fff" opacity=".16"><circle cx="800" cy="500" r="70"/><circle cx="450" cy="360" r="18"/><circle cx="1150" cy="650" r="12"/><circle cx="1180" cy="300" r="8"/></g>
+      <text x="80" y="120" fill="#fff" opacity=".35" font-family="monospace" font-size="26" letter-spacing="8">DREAM / MEMORY / 04</text>
+    </svg>
+      <div class="card-content">
+        <h3 class="card-title">DREAMWALKERS</h3>
+        <p class="card-body">The final frontier moved inward. Dreamwalkers learned to navigate memory, simulation, and waking reality as if all three were connected spaces.</p>
+      </div>
+    </article>
+
+    <div class="image-label">VISUAL STUDY / PLACEHOLDER IMAGERY</div>
+    <div class="visual-progress" aria-hidden="true"><div class="visual-progress-fill" id="visualProgressFill"></div></div>
+    <div class="hud" id="hud">
+      <button class="skip" id="skipBtn">[ SKIP ]</button>
+      <span id="counter">01/04</span>
+    </div>
+  </div>
+</section>
+
+<section class="timeline" id="timeline">
+  <h2>STORY<br>TIMELINE</h2>
+</section>
+<div class="footer-space">END OF PROTOTYPE</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.15/dist/lenis.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* Lenis: inertial feel approximating the supplied spec's lerp ~0.09. */
+const lenis = new Lenis({
+  lerp: 0.035,
+  smoothWheel: true,
+  syncTouch: false,
+  wheelMultiplier: 0.55
+});
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(time => lenis.raf(time * 1000));
+gsap.ticker.lagSmoothing(0);
+
+/* Per-character terminal flicker. */
+function splitChars(el){
+  const text = el.textContent;
+  el.textContent = '';
+  [...text].forEach(ch => {
+    const s = document.createElement('span');
+    s.className = 'char';
+    s.textContent = ch === ' ' ? '\u00a0' : ch;
+    el.appendChild(s);
+  });
+}
+document.querySelectorAll('.card-title,.card-body').forEach(splitChars);
+
+const cards = [...document.querySelectorAll('.card')];
+const counter = document.getElementById('counter');
+const hud = document.getElementById('hud');
+const visualProgressFill = document.getElementById('visualProgressFill');
+const pin = document.getElementById('storyPin');
+
+function flicker(card){
+  const titleChars = [...card.querySelectorAll('.card-title .char')];
+  const bodyChars  = [...card.querySelectorAll('.card-body .char')];
+  const chars = [...titleChars, ...bodyChars];
+
+  // TEXT IS LOCKED TO CENTER:
+  // It starts invisible and appears only through randomized opacity flicker.
+  // No y/x movement is applied to the text or its parent.
+  gsap.killTweensOf(chars);
+  gsap.set(chars, {opacity:0, x:0, y:0, scale:1, rotation:0});
+
+  gsap.to(titleChars, {
+    opacity:1,
+    duration:.35,
+    stagger:{each:.03, from:'random'},
+    ease:'steps(2)',
+    overwrite:true
+  });
+
+  gsap.to(bodyChars, {
+    opacity:1,
+    duration:.55,
+    delay:.15,
+    stagger:{amount:.45, from:'random'},
+    ease:'steps(2)',
+    overwrite:true
+  });
+}
+function exitFlicker(card){
+  const chars=[...card.querySelectorAll('.char')];
+  gsap.to(chars,{opacity:0,duration:.35,stagger:{amount:.15,from:'random'},ease:'steps(2)'});
+}
+
+let lastIndex=1;
+
+const st = ScrollTrigger.create({
+  trigger: pin,
+  start: 'top top',
+  end: '+=650%',
+  pin: true,
+  scrub: true,
+  anticipatePin: 1,
+  onUpdate:self=>{
+    const p=self.progress;
+
+    // Visual-study progress: 0% at the start of the pinned card sequence,
+    // 100% when the final card sequence is complete.
+    visualProgressFill.style.width = `${(p * 100).toFixed(2)}%`;
+
+    const positions = [0, .255, .55, .78, 1];
+    let idx = p < .255 ? 1 : p < .55 ? 2 : p < .78 ? 3 : 4;
+    idx=Math.max(1,Math.min(4,idx));
+    counter.textContent=String(idx).padStart(2,'0')+'/04';
+
+    /*
+      IMPORTANT:
+      The card container and its text never move.
+      Only the background artwork + dark visual overlay wipe upward.
+      The title/description therefore remain locked to the exact center.
+    */
+    cards.forEach((card, i)=>{
+      const art = card.querySelector('.card-art');
+      const incomingOverlay = card; // CSS pseudo-element is moved through CSS variable below
+      let y = 100;
+
+      if(i === 0){
+        y = 0;
+      } else {
+        const start = positions[i];
+        const end = start + [0.20,.19,.16][i-1];
+        const local = gsap.utils.clamp(0,1,(p-start)/(end-start));
+        y = (1-local)*100;
+      }
+
+      art.style.transform = `translateY(${y}%) scale(1.03)`;
+      card.style.setProperty('--visual-y', `${y}%`);
+    });
+
+    if(idx!==lastIndex){
+      if(lastIndex>=1) exitFlicker(cards[lastIndex-1]);
+      flicker(cards[idx-1]);
+      lastIndex=idx;
+    }
+    if(p>0.02) gsap.to(hud,{opacity:1,duration:.3,overwrite:true});
+  },
+  onLeave:()=>gsap.to(hud,{opacity:0,duration:.25}),
+  onEnterBack:()=>{
+    gsap.to(hud,{opacity:1,duration:.3});
+    visualProgressFill.style.width = `${(st.progress * 100).toFixed(2)}%`;
+  }
+});
+
+/* Initial chapter reveal when entering the pinned stage. */
+ScrollTrigger.create({
+  trigger:pin,
+  start:'top 70%',
+  once:true,
+  onEnter:()=>flicker(cards[0])
+});
+
+document.getElementById('skipBtn').addEventListener('click',()=>{
+  const target = st.end + st.start;
+  lenis.scrollTo(target,{duration:1.0});
+});
+
+/* Make the HISTORY and STORY TIMELINE bands behave like large scroll dividers. */
+gsap.fromTo('.history h2',
+  {y:'0%'},{y:'0%',scrollTrigger:{trigger:'.history',start:'top bottom',end:'bottom top',scrub:true}}
+);
+
+ScrollTrigger.refresh();
+</script>
+</body>
+</html>
