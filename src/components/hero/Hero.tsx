@@ -18,36 +18,30 @@ const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
 /**
  * 01 — Hero.
  * Load sequence [observed shape, estimate timing]:
- *   0-1.0s solid black -> 1.0-1.4s canvas/nav/labels fade in ->
- *   randomized flicker reveal of MORSALIN (Pattern B variant), one line,
- *   Chakra Petch 700, justified edge-to-edge; letter order
- *   reshuffles every load.
+ *   0-1.0s solid black (CSS boot overlay) -> 1.0-1.4s overlay fades out,
+ *   canvas/labels fade in -> randomized glyph flicker over MORSALIN
+ *   (Pattern B variant), one line, Chakra Petch 700, justified
+ *   edge-to-edge; letter order reshuffles every load.
+ * The wordmark is painted in the server HTML and is never hidden by JS: it
+ * is the LCP element, so the flicker dips from full opacity instead of
+ * revealing from opacity 0.
  * Scroll: background + labels scroll at 1.0x; the wordmark stays pinned at
  * top 44px (Pattern G), overlaps the intro, then releases.
  */
 export function Hero() {
-  const overlayRef = useRef<HTMLDivElement>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     setupGsap();
-    const overlay = overlayRef.current;
     if (reduced) {
       gsap.set(canvasWrapRef.current, { opacity: 1 });
       gsap.set(labelsRef.current, { opacity: 1 });
-      if (overlay) gsap.set(overlay, { autoAlpha: 0 });
       return;
     }
     const tl = gsap.timeline();
-    // 1) solid #000 for 1.0s, then overlay fades out over 0.4s
-    tl.to(overlay, {
-      autoAlpha: 0,
-      duration: DUR.navFade,
-      ease: EASE.hover,
-    }, DUR.bootHold);
-    // 2) hero canvas + bottom labels fade in with it
+    // Hero canvas + bottom labels fade in as the CSS boot overlay clears
     tl.to(canvasWrapRef.current, {
       opacity: 1,
       duration: DUR.navFade,
@@ -63,7 +57,8 @@ export function Hero() {
     };
   }, [reduced]);
 
-  const glyphStart = reduced ? 0 : DUR.bootHold + DUR.navFade;
+  // Flicker begins as the boot overlay clears; glyphs are already painted.
+  const glyphStart = reduced ? 0 : DUR.bootHold;
 
   return (
     <section id="home" aria-label="Intro" className="relative">
@@ -124,13 +119,12 @@ export function Hero() {
       </div>
 
       {/* Boot overlay: solid black for the first second, then fades.
-          pointer-events-none + GSAP autoAlpha keep it non-blocking. */}
+          Pure CSS so it never waits on hydration; pointer-events-none keeps
+          it non-blocking. */}
       <div
-        ref={overlayRef}
         id="boot-overlay"
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-[80] bg-black"
-        style={{ opacity: 1 }}
+        className="boot-overlay pointer-events-none fixed inset-0 z-[80] bg-black"
       />
       <noscript>
         <style>{"#boot-overlay{display:none!important}.boot-fade{opacity:1!important}"}</style>

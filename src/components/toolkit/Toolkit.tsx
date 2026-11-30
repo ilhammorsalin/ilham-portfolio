@@ -1,32 +1,40 @@
 import { Eyebrow } from "@/components/ui-bits/Eyebrow";
+import { InfinityList } from "./InfinityList";
 
-const ROWS: Array<{ label: string; items: string }> = [
-  { label: "Languages", items: "Java · JavaScript · Python · HTML · CSS" },
-  { label: "Frameworks", items: "React · Next.js · Node.js · Express · Tailwind" },
-  { label: "Tools", items: "Figma · GitHub · Vercel · VS Code" },
+const ITEMS = [
+  "Java",
+  "JavaScript",
+  "Python",
+  "HTML",
+  "CSS",
+  "React",
+  "Next.js",
+  "Node.js",
+  "Express",
+  "Tailwind",
+  "Figma",
+  "GitHub",
+  "Vercel",
+  "VS Code",
 ];
 
 /**
  * 06 — Toolkit [ours].
- * Static hairline-separated rows in large type. No entrance animation,
- * no skill bars (Section 9-06).
+ * One combined list (languages, frameworks, tools) rendered as the infinite
+ * curved text wheel from Framer's InfinityText component. The wheel is
+ * decorative and aria-hidden, so the list itself ships as an sr-only <ul>.
  */
 export function Toolkit() {
   return (
     <section aria-label="Toolkit" className="bg-void hairline-t">
       <div className="px-6 py-20 md:px-10 md:py-28">
         <Eyebrow index="05" label="Toolkit" />
-        <ul className="mt-12">
-          {ROWS.map((row) => (
-            <li
-              key={row.label}
-              className="hairline-t flex flex-col gap-3 py-8 md:flex-row md:items-baseline md:justify-between md:py-10"
-            >
-              <span className="label-caps text-dim">{row.label}</span>
-              <span className="font-display text-3xl font-medium text-white md:text-5xl">
-                {row.items}
-              </span>
-            </li>
+        <div className="mt-10 md:mt-14">
+          <InfinityList items={ITEMS} />
+        </div>
+        <ul className="sr-only">
+          {ITEMS.map((item) => (
+            <li key={item}>{item}</li>
           ))}
         </ul>
       </div>

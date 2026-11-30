@@ -1,333 +1,466 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { setupGsap } from "@/lib/animations/gsapSetup";
-import { swapSlide, type SlideDirection } from "@/lib/animations/slideSwap";
-import { EASE } from "@/lib/animations/motionTokens";
+import { getLenis } from "@/lib/lenis";
 import { Eyebrow } from "@/components/ui-bits/Eyebrow";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
-interface Capability {
+interface Slide {
   key: string;
-  label: string;
-  meta: string;
-  description: string;
+  eyebrowIndex: string;
+  eyebrowLabel: string;
+  title: string;
+  meta?: string;
+  body: string;
   image: string;
+  cta?: { href: string; label: string };
 }
 
-const CAPABILITIES: Capability[] = [
+/**
+ * 02 — About / What I Build, told as one scroll-driven story.
+ * Ported from references/gpt1.html: five stacked slides pinned in place
+ * while the scroll wipes each one upward from the bottom edge. The text of
+ * every slide stays locked to the exact center; only the artwork and its
+ * dark scrim move. Each incoming slide's copy appears through a randomized
+ * per-character terminal flicker.
+ */
+const SLIDES: Slide[] = [
+  {
+    key: "about",
+    eyebrowIndex: "02",
+    eyebrowLabel: "About",
+    title: "About",
+    body: "Computer Science at BRAC University. Real client work already in production — from a luxury furniture redesign to a 3D artist portfolio — plus focus tools, AI recipes and a game-jam build.",
+    image: "/images/about-banner.jpg",
+    cta: { href: "/resume.pdf", label: "[ More About Me ]" },
+  },
   {
     key: "web",
-    label: "Web Experiences",
+    eyebrowIndex: "03",
+    eyebrowLabel: "What I Build",
+    title: "Web Experiences",
     meta: "Next.js · React · Tailwind",
-    description:
-      "Full front-ends and real client sites — Ayoto and Ritorshi — built with Next.js and Tailwind: mega-menus, dynamic collection routes, hover image cycling and colour swatches.",
+    body: "Full front-ends and real client sites — Ayoto and Ritorshi — built with Next.js and Tailwind: mega-menus, dynamic collection routes, hover image cycling and colour swatches.",
     image: "/images/cap-web.jpg",
   },
   {
     key: "3d",
-    label: "Interactive / 3D",
+    eyebrowIndex: "03",
+    eyebrowLabel: "What I Build",
+    title: "Interactive / 3D",
     meta: "Three.js · R3F · Godot",
-    description:
-      "Interactive furniture sections, WebGL scenes and a 2D platformer shipped for a game jam — software that responds to input and moves.",
+    body: "Interactive furniture sections, WebGL scenes and a 2D platformer shipped for a game jam — software that responds to input and moves.",
     image: "/images/cap-3d.jpg",
   },
   {
     key: "aiml",
-    label: "AI / ML",
+    eyebrowIndex: "03",
+    eyebrowLabel: "What I Build",
+    title: "AI / ML",
     meta: "Python · Node.js · Express",
-    description:
-      "Digital Fridge turns the ingredients you already have into recipes through an AI pipeline on an Express.js API. Expanding into applied machine learning.",
+    body: "Digital Fridge turns the ingredients you already have into recipes through an AI pipeline on an Express.js API. Expanding into applied machine learning.",
     image: "/images/cap-aiml.jpg",
   },
   {
     key: "systems",
-    label: "Software Systems",
+    eyebrowIndex: "03",
+    eyebrowLabel: "What I Build",
+    title: "Software Systems",
     meta: "Java · JavaScript · Git",
-    description:
-      "Full-stack systems from API to interface — Express services, Node tooling and version-controlled teamwork on GitHub and Discord.",
+    body: "Full-stack systems from API to interface — Express services, Node tooling and version-controlled teamwork on GitHub and Discord.",
     image: "/images/cap-systems.jpg",
   },
 ];
 
-/**
- * 02 — About (Combined Section 2 & 3).
- * Unifies the editorial About banner (Pattern H parallax text drift) and the
- * interactive "What I Build" capability showcase into a single cohesive section.
- */
-export function AboutSection() {
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const bannerTextRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const prevRef = useRef(0);
-  const busyRef = useRef(false);
-  const [active, setActive] = useState(0);
-  const reduced = usePrefersReducedMotion();
+/** Scroll progress at which each slide starts wiping up, and how long it takes. */
+const ENTER_START = [0, 0.16, 0.34, 0.52, 0.7];
+const ENTER_SPAN = 0.16;
+const TOTAL = SLIDES.length;
 
-  // Pattern H — banner text parallax drift on scroll (desktop only)
+const SCRIM =
+  "linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 42%, rgba(0,0,0,0.78) 100%)";
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+/** Splits copy into inline character spans so GSAP can flicker them. */
+function FlickerChars({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/(\s+)/)
+        .filter(Boolean)
+        .map((chunk, chunkIndex) =>
+          /^\s+$/.test(chunk) ? (
+            <span key={chunkIndex} className="char">
+              {"\u00A0"}
+            </span>
+          ) : (
+            <span key={chunkIndex} className="inline-block">
+              {[...chunk].map((char, charIndex) => (
+                <span key={charIndex} className="char">
+                  {char}
+                </span>
+              ))}
+            </span>
+          )
+        )}
+    </>
+  );
+}
+
+export function AboutSection() {
+  const reduced = usePrefersReducedMotion();
+  const pinRef = useRef<HTMLDivElement>(null);
+  const artRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const scrimRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const contentRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const barRef = useRef<HTMLDivElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
   useEffect(() => {
+    if (reduced) return;
     setupGsap();
-    if (reduced || !bannerRef.current || !bannerTextRef.current) return;
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px)", () => {
-      const tween = gsap.fromTo(
-        bannerTextRef.current,
-        { y: 0 },
-        {
-          y: -40,
-          ease: "none",
-          scrollTrigger: {
-            trigger: bannerRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
+    const pin = pinRef.current;
+    if (!pin) return;
+
+    let last = 0;
+    let hudShown = false;
+
+    const flicker = (root: HTMLElement | null) => {
+      if (!root) return;
+      const titleChars = root.querySelectorAll(".slide-title .char");
+      const bodyChars = root.querySelectorAll(".slide-body .char, .slide-meta .char");
+      const fades = root.querySelectorAll<HTMLElement>("[data-slide-fade]");
+      const chars = [...titleChars, ...bodyChars];
+
+      gsap.killTweensOf([...chars, ...fades]);
+      gsap.set(chars, { opacity: 0 });
+      gsap.set(fades, { autoAlpha: 0 });
+
+      gsap.to(titleChars, {
+        opacity: 1,
+        duration: 0.35,
+        stagger: { each: 0.03, from: "random" },
+        ease: "steps(2)",
+        overwrite: true,
+      });
+      gsap.to(bodyChars, {
+        opacity: 1,
+        duration: 0.55,
+        delay: 0.15,
+        stagger: { amount: 0.45, from: "random" },
+        ease: "steps(2)",
+        overwrite: true,
+      });
+      gsap.to(fades, {
+        autoAlpha: 1,
+        duration: 0.4,
+        delay: 0.5,
+        overwrite: true,
+      });
+    };
+
+    const exitFlicker = (root: HTMLElement | null) => {
+      if (!root) return;
+      const chars = root.querySelectorAll(".char");
+      const fades = root.querySelectorAll<HTMLElement>("[data-slide-fade]");
+      gsap.to(chars, {
+        opacity: 0,
+        duration: 0.35,
+        stagger: { amount: 0.15, from: "random" },
+        ease: "steps(2)",
+        overwrite: true,
+      });
+      gsap.to(fades, { autoAlpha: 0, duration: 0.3, overwrite: true });
+    };
+
+    const apply = (progress: number) => {
+      SLIDES.forEach((_, index) => {
+        const local =
+          index === 0
+            ? 1
+            : Math.min(
+                1,
+                Math.max(0, (progress - ENTER_START[index]) / ENTER_SPAN)
+              );
+        const y = (1 - local) * 100;
+        const art = artRefs.current[index];
+        const scrim = scrimRefs.current[index];
+        if (art) art.style.transform = `translateY(${y}%) scale(1.03)`;
+        if (scrim) scrim.style.transform = `translateY(${y}%)`;
+      });
+
+      if (barRef.current) barRef.current.style.width = `${progress * 100}%`;
+
+      let next = 0;
+      for (let i = 1; i < TOTAL; i += 1) {
+        if (progress >= ENTER_START[i] + ENTER_SPAN * 0.55) next = i;
+      }
+      if (next !== last) {
+        exitFlicker(contentRefs.current[last]);
+        flicker(contentRefs.current[next]);
+        last = next;
+        setActive(next);
+      }
+
+      const show = progress > 0.01;
+      if (show !== hudShown) {
+        hudShown = show;
+        if (hudRef.current) {
+          gsap.to(hudRef.current, {
+            autoAlpha: show ? 1 : 0,
+            duration: 0.3,
+            overwrite: true,
+          });
         }
-      );
-      return () => {
-        tween.scrollTrigger?.kill();
-        tween.kill();
-      };
+      }
+    };
+
+    const st = ScrollTrigger.create({
+      trigger: pin,
+      start: "top top",
+      end: "bottom bottom",
+      onUpdate: (self) => apply(self.progress),
+      onRefresh: (self) => apply(self.progress),
     });
-    return () => mm.revert();
+
+    const intro = ScrollTrigger.create({
+      trigger: pin,
+      start: "top 70%",
+      once: true,
+      onEnter: () => flicker(contentRefs.current[0]),
+    });
+
+    apply(st.progress);
+
+    // Direct loads that land inside the stage: reveal the current slide now.
+    const rect = pin.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.7 && rect.bottom > 0) {
+      flicker(contentRefs.current[last]);
+    }
+
+    return () => {
+      intro.kill();
+      st.kill();
+      contentRefs.current.forEach((root) => {
+        if (!root) return;
+        gsap.killTweensOf(root.querySelectorAll(".char"));
+        gsap.killTweensOf(root.querySelectorAll("[data-slide-fade]"));
+      });
+    };
   }, [reduced]);
 
-  // Pattern E — capability slide swap
-  const select = useCallback(
-    (index: number) => {
-      if (index === prevRef.current) return;
-      const frame = frameRef.current;
-      if (!frame) return;
-      setupGsap();
+  const skipToEnd = () => {
+    const pin = pinRef.current;
+    if (!pin) return;
+    const target =
+      pin.getBoundingClientRect().top +
+      window.scrollY +
+      pin.offsetHeight -
+      window.innerHeight;
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.scrollTo(target, { duration: 1.1 });
+    } else {
+      window.scrollTo({ top: target, behavior: "smooth" });
+    }
+  };
 
-      const dir: SlideDirection = index > prevRef.current ? 1 : -1;
-      const incoming = frame.querySelector<HTMLElement>(
-        `[data-panel="${index}"]`
-      );
-      const outgoing = frame.querySelector<HTMLElement>(
-        `[data-panel="${prevRef.current}"]`
-      );
-      if (incoming && outgoing) {
-        busyRef.current = true;
-        swapSlide(incoming, outgoing, dir, reduced);
-        window.setTimeout(() => {
-          busyRef.current = false;
-        }, 460);
-      }
-      prevRef.current = index;
-      setActive(index);
-    },
-    [reduced]
-  );
-
-  const step = useCallback(
-    (delta: 1 | -1) => {
-      const next = (prevRef.current + delta + CAPABILITIES.length) % CAPABILITIES.length;
-      select(next);
-    },
-    [select]
-  );
-
-  const cap = CAPABILITIES[active];
+  // Reduced motion: no pin, no wipe — the same five slides in plain flow.
+  if (reduced) {
+    return (
+      <section id="about" aria-label="About" className="bg-void hairline-t">
+        {SLIDES.map((slide) => (
+          <article
+            key={slide.key}
+            className="relative flex min-h-[70svh] items-center justify-center overflow-hidden border-b border-hairline px-6 py-24 text-center md:px-10"
+          >
+            <Image
+              src={slide.image}
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover opacity-40"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0"
+              style={{ background: SCRIM }}
+            />
+            <div className="relative z-10 flex max-w-2xl flex-col items-center">
+              <Eyebrow index={slide.eyebrowIndex} label={slide.eyebrowLabel} />
+              <h2 className="mt-5 font-display text-[clamp(40px,7vw,96px)] font-semibold uppercase leading-none text-white">
+                {slide.title}
+              </h2>
+              {slide.meta && (
+                <p className="label-caps mt-4 italic text-fog">{slide.meta}</p>
+              )}
+              <p className="mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
+                {slide.body}
+              </p>
+              {slide.cta && (
+                <a
+                  href={slide.cta.href}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="invert-fill mt-9 border border-hairline px-6 py-3 label-caps"
+                >
+                  {slide.cta.label}
+                  <ArrowUpRight
+                    size={13}
+                    strokeWidth={1.5}
+                    aria-hidden
+                    className="arrow-badge"
+                  />
+                </a>
+              )}
+            </div>
+          </article>
+        ))}
+      </section>
+    );
+  }
 
   return (
-    <section id="about" aria-label="About" className="bg-void hairline-t">
-      {/* 1. About Banner Block with Pattern H parallax drift */}
-      <div
-        ref={bannerRef}
-        className="relative h-[78vh] min-h-[480px] w-full overflow-hidden"
-      >
-        <Image
-          src="/images/about-banner.jpg"
-          alt=""
-          fill
-          sizes="100vw"
-          className="object-cover opacity-70"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-black/45"
-        />
-        <div
-          ref={bannerTextRef}
-          className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
-        >
-          <Eyebrow index="02" label="About" />
-          <h2 className="mt-4 font-display text-[clamp(56px,10vw,160px)] font-semibold uppercase leading-none text-white">
-            About
-          </h2>
-          <p className="mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
-            Computer Science at BRAC University. Real client work already in
-            production — from a luxury furniture redesign to a 3D artist
-            portfolio — plus focus tools, AI recipes and a game-jam build.
-          </p>
-          <a
-            href="/resume.pdf"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="invert-fill mt-10 border border-hairline px-6 py-3 label-caps"
-          >
-            [ More About Me ]
-            <ArrowUpRight
-              size={13}
-              strokeWidth={1.5}
-              aria-hidden
-              className="arrow-badge"
-            />
-          </a>
-        </div>
-      </div>
-
-      {/* 2. What I Build (Capabilities) Block */}
-      <div className="border-t border-hairline">
-        <div className="px-6 pt-20 md:px-10 md:pt-28">
-          <p className="label-caps italic text-fog">Capabilities</p>
-          <h3 className="mt-4 font-display text-[clamp(44px,7vw,112px)] font-semibold uppercase leading-none text-white">
-            What I Build
-          </h3>
-          <p className="mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
-            Four core capabilities developed through coursework, client
-            commissions, and independent builds.
-          </p>
-        </div>
-
-        {/* Full-bleed visual panel — spans 100vw */}
-        <div className="relative mt-12 w-full md:mt-16">
-          <div
-            ref={frameRef}
-            className="relative h-[68vh] min-h-[440px] w-full overflow-hidden bg-ink md:h-[78vh]"
-          >
-            {CAPABILITIES.map((c, i) => (
+    <section id="about" aria-label="About" className="relative bg-void hairline-t">
+      <div ref={pinRef} className="relative h-[600vh]">
+        <div className="sticky top-0 h-svh w-full overflow-hidden bg-void">
+          {SLIDES.map((slide, index) => (
+            <article
+              key={slide.key}
+              aria-hidden={index !== active}
+              className="absolute inset-0"
+              style={{ zIndex: index + 1 }}
+            >
               <div
-                key={c.key}
-                data-panel={i}
-                className="absolute inset-0"
-                style={{ visibility: i === 0 ? "visible" : "hidden" }}
+                ref={(el) => {
+                  artRefs.current[index] = el;
+                }}
+                className="absolute inset-0 will-change-transform"
+                style={{
+                  transform: `translateY(${index === 0 ? 0 : 100}%) scale(1.03)`,
+                  filter: "contrast(1.12)",
+                }}
               >
                 <Image
-                  src={c.image}
-                  alt={`${c.label} — capability visual`}
-                  width={768}
-                  height={1344}
+                  src={slide.image}
+                  alt=""
+                  fill
                   sizes="100vw"
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="object-cover opacity-90"
                 />
               </div>
-            ))}
 
-            {/* Legibility scrim for centered text */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-black/55"
-            />
+              <div
+                ref={(el) => {
+                  scrimRefs.current[index] = el;
+                }}
+                aria-hidden
+                className="absolute inset-0 will-change-transform"
+                style={{
+                  background: SCRIM,
+                  transform: `translateY(${index === 0 ? 0 : 100}%)`,
+                }}
+              />
 
-            {/* Centered capability info */}
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center md:px-10">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={cap.key}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25, ease: EASE.framerHover }}
-                  className="flex flex-col items-center"
-                >
-                  <h4 className="font-display text-[clamp(40px,6vw,88px)] font-semibold uppercase leading-none text-white">
-                    {cap.label}
-                  </h4>
-                  <p className="label-caps mt-4 italic text-fog">{cap.meta}</p>
-                  <p className="mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
-                    {cap.description}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-
-              {/* Prev / Next controls */}
-              <div className="mt-9 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  aria-label="Previous capability"
-                  className="flex h-11 w-11 items-center justify-center border border-hairline text-white transition-colors duration-200 hover:bg-white hover:text-black"
-                >
-                  <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  aria-label="Next capability"
-                  className="flex h-11 w-11 items-center justify-center border border-hairline text-white transition-colors duration-200 hover:bg-white hover:text-black"
-                >
-                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
-                </button>
-                <span className="label-caps ml-3 text-fog" aria-live="polite">
-                  {String(active + 1).padStart(2, "0")} /{" "}
-                  {String(CAPABILITIES.length).padStart(2, "0")}
-                </span>
-              </div>
-            </div>
-
-            {/* Segmented indicator pinned to bottom edge */}
-            <div
-              className="absolute inset-x-0 bottom-0 z-10 flex gap-2 px-6 pb-5 md:px-10"
-              aria-hidden
-            >
-              {CAPABILITIES.map((c, i) => (
-                <span
-                  key={c.key}
-                  className="h-[2px] flex-1 transition-colors duration-200"
-                  style={{
-                    background:
-                      i === active ? "#ffffff" : "rgba(255,255,255,0.25)",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Thumbnail strip */}
-        <div className="px-6 pb-20 pt-12 md:px-10 md:pb-28 md:pt-16">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {CAPABILITIES.map((c, i) => (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => select(i)}
-                aria-pressed={i === active}
-                className="group text-left"
+              <div
+                ref={(el) => {
+                  contentRefs.current[index] = el;
+                }}
+                className={`absolute inset-0 z-10 flex flex-col items-center justify-center px-6 pb-24 pt-20 text-center md:px-10 ${
+                  index === active ? "" : "pointer-events-none"
+                }`}
               >
-                <span
-                  className="block overflow-hidden border-2 transition-colors duration-200"
-                  style={{
-                    borderColor:
-                      i === active ? "#ffffff" : "rgba(255,255,255,0.15)",
-                  }}
-                >
-                  <span className="relative block aspect-[16/10] w-full overflow-hidden">
-                    <Image
-                      src={c.image}
-                      alt=""
-                      width={768}
-                      height={1344}
-                      sizes="(max-width: 768px) 50vw, 20vw"
-                      className="absolute inset-0 h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-100"
-                      style={{ opacity: i === active ? 1 : 0.55 }}
-                    />
+                <div data-slide-fade className="invisible opacity-0">
+                  <Eyebrow index={slide.eyebrowIndex} label={slide.eyebrowLabel} />
+                </div>
+
+                <h2 className="slide-title mt-5 font-display text-[clamp(40px,6vw,88px)] font-semibold uppercase leading-none text-white">
+                  <span className="sr-only">{slide.title}</span>
+                  <span aria-hidden>
+                    <FlickerChars text={slide.title} />
                   </span>
-                </span>
-                <span
-                  className="label-caps mt-3 block"
-                  style={{ color: i === active ? "#ffffff" : "#929292" }}
-                >
-                  {c.label}
-                </span>
-              </button>
-            ))}
+                </h2>
+
+                {slide.meta && (
+                  <p className="slide-meta label-caps mt-4 italic text-fog">
+                    <span className="sr-only">{slide.meta}</span>
+                    <span aria-hidden>
+                      <FlickerChars text={slide.meta} />
+                    </span>
+                  </p>
+                )}
+
+                <p className="slide-body mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
+                  <span className="sr-only">{slide.body}</span>
+                  <span aria-hidden>
+                    <FlickerChars text={slide.body} />
+                  </span>
+                </p>
+
+                {slide.cta && (
+                  <a
+                    data-slide-fade
+                    href={slide.cta.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="invert-fill invisible mt-9 border border-hairline px-6 py-3 opacity-0 label-caps"
+                  >
+                    {slide.cta.label}
+                    <ArrowUpRight
+                      size={13}
+                      strokeWidth={1.5}
+                      aria-hidden
+                      className="arrow-badge"
+                    />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+
+          {/* Stage label, pinned to the top-left of the viewport */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-6 top-16 z-20 md:left-10"
+          >
+            <p className="label-caps italic text-fog">
+              Visual Study — {pad(active + 1)} / {pad(TOTAL)}
+            </p>
+          </div>
+
+          {/* Visual-study progress bar */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-6 bottom-14 z-20 h-[2px] overflow-hidden bg-white/20 md:inset-x-10"
+          >
+            <div ref={barRef} className="h-full w-0 bg-white" />
+          </div>
+
+          {/* HUD */}
+          <div
+            ref={hudRef}
+            className="absolute inset-x-6 bottom-5 z-20 flex items-center justify-between md:inset-x-10"
+            style={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              onClick={skipToEnd}
+              className="label-caps text-fog transition-colors duration-200 hover:text-white"
+            >
+              [ Skip ]
+            </button>
+            <span className="label-caps text-fog" aria-live="polite">
+              {pad(active + 1)}/{pad(TOTAL)}
+            </span>
           </div>
         </div>
       </div>

@@ -1,11 +1,12 @@
 /**
- * Pattern B (variant) — Glyph flicker reveal.
- * Each glyph flickers from a vanished state (opacity 0) to visible:
- * quick blinks and dips before settling at full opacity, like a failing
- * neon sign. The ORDER of the letters is shuffled on every run
- * (Fisher-Yates), so the reveal sequence is randomized each load.
- * All delays are relative to sequence start (sequence itself starts after
- * the 1.0s black + 0.4s fade-in).
+ * Pattern B (variant) — Glyph flicker.
+ * Glyphs are painted at full opacity in the server HTML (the hero wordmark
+ * is the LCP element, so it must never start at opacity 0). After hydration
+ * each glyph blinks — quick dips and recoveries — like a failing neon sign,
+ * settling at full opacity. The ORDER of the letters is shuffled on every run
+ * (Fisher-Yates), so the sequence is randomized each load.
+ * All delays are relative to sequence start (sequence itself starts as the
+ * boot overlay clears).
  *
  * Timings target glyphs by INDEX, not character. WORDMARK_HERO's 8 glyphs
  * are all unique, but the index keying keeps the footer / longer marks safe.
@@ -18,9 +19,9 @@ export const WORDMARK = "ILHAM";
 export const WORDMARK_HERO = "MORSALIN";
 
 /** Seconds between consecutive glyph flickers. */
-const STAGGER = 0.15;
+const STAGGER = 0.06;
 /** Extra random start jitter per glyph, seconds. */
-const JITTER = 0.06;
+const JITTER = 0.04;
 /** On/off dips before a glyph settles, randomized per glyph. */
 const MIN_DIPS = 1;
 const MAX_DIPS = 2;
@@ -52,7 +53,8 @@ export function runGlyphFlicker(
   }
   // Kill any tweens left by a previous run (StrictMode double-mount safe)
   gsap.killTweensOf(glyphs);
-  gsap.set(glyphs, { opacity: 0 });
+  // Start from painted state: never hide the LCP element behind JS
+  gsap.set(glyphs, { opacity: 1 });
   shuffle(glyphs.length).forEach((glyphIdx, i) => {
     const el = glyphs[glyphIdx];
     const tl = gsap.timeline({
@@ -60,9 +62,9 @@ export function runGlyphFlicker(
     });
     const dips = MIN_DIPS + Math.floor(Math.random() * (MAX_DIPS - MIN_DIPS + 1));
     for (let d = 0; d < dips; d++) {
-      // brief flash on, then drop to a dim value
-      tl.to(el, { opacity: 1, duration: 0.04 + Math.random() * 0.04 });
+      // drop to a dim value, then recover
       tl.to(el, { opacity: 0.08 + Math.random() * 0.22, duration: 0.06 + Math.random() * 0.1 });
+      tl.to(el, { opacity: 1, duration: 0.04 + Math.random() * 0.04 });
     }
     // settle: stay visible for good
     tl.to(el, { opacity: 1, duration: 0.16, ease: "power2.out" });

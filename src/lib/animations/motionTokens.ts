@@ -8,6 +8,8 @@ export const EASE = {
   expo: "expo-out",
   /** Secondary (hovers, load fade): cubic-bezier(0.25, 1, 0.5, 1) */
   hover: "hover-out",
+  /** Card swipe: cubic-bezier(0.76, 0, 0.24, 1) — slow start and slow end */
+  slide: "slide-inout",
   /** Framer Motion cubic-bezier arrays (small UI transitions only) */
   framerHover: [0.25, 1, 0.5, 1],
   framerExpo: [0.16, 1, 0.3, 1],
@@ -19,8 +21,8 @@ export const DUR = {
   bootHold: 1.0, // solid black before the reveal
   expand: 0.4, // Pattern C one-shot equivalent
   caption: 0.3, // caption fade-in after expand
-  slide: 0.45, // Pattern E visual slide
-  crossfade: 0.25, // Pattern E text crossfade
+  slide: 0.9, // Pattern E visual slide — deliberately unhurried
+  crossfade: 0.3, // Pattern E text crossfade
   odometer: 1.0, // Pattern F digit roll
   odometerStagger: 0.05,
   glyphMax: 1.2, // Pattern B longest glyph
