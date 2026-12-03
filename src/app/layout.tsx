@@ -5,19 +5,29 @@ import { SmoothScrollProvider } from "@/components/smooth/SmoothScrollProvider";
 
 /**
  * Chakra Petch — the single site-wide typeface (self-hosted via next/font).
- * Every style is loaded so each role picks its own voice:
+ * Each role picks its own voice:
  *   300 light — editorial paragraphs
  *   400       — body copy
  *   500       — large list items (toolkit)
  *   600       — labels, sub-heads, display headlines
  *   700       — wordmarks, numerals, the hero
- *   italics   — eyebrow/meta annotation voice
+ * Only the upright cuts of those five are loaded here; the sole italic on the
+ * site is the 600 label voice, fetched separately so no unused slanted weight ships.
  */
 const chakra = Chakra_Petch({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   variable: "--font-chakra",
+  display: "swap",
+});
+
+/** 600 italic only — eyebrow/meta annotations (applied via `.label-caps.italic`). */
+const chakraItalic = Chakra_Petch({
+  subsets: ["latin"],
+  weight: ["600"],
+  style: ["italic"],
+  variable: "--font-chakra-italic",
   display: "swap",
 });
 
@@ -44,7 +54,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${chakra.variable} antialiased`}>
+      <body className={`${chakra.variable} ${chakraItalic.variable} antialiased`}>
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>

@@ -58,6 +58,7 @@ const dockCards = Array.from({ length: COPIES * projects.length }, (_, k) => ({
 
 export function ProjectsShowcase() {
   const [active, setActive] = useState(0);
+  const [outgoing, setOutgoing] = useState<number | null>(null);
   /**
    * Rendered-card index wearing the white frame. Only ever one card, so the
    * selection never multiplies along the repeating strip.
@@ -75,6 +76,7 @@ export function ProjectsShowcase() {
   const slotRef = useRef(CENTER);
   const strideRef = useRef(0);
   const firstRun = useRef(true);
+  const outgoingRef = useRef<number | null>(null);
 
   const project = projects[active];
 
@@ -107,17 +109,38 @@ export function ProjectsShowcase() {
       firstRun.current = false;
       return;
     }
-    const slide = slideRefs.current[active];
+    const incomingSlide = slideRefs.current[active];
+    const outgoingIdx = outgoingRef.current;
+    const outgoingSlide =
+      outgoingIdx !== null ? slideRefs.current[outgoingIdx] : null;
     const title = titleRef.current;
     const bio = bioRef.current;
     const meta = metaRef.current;
-    if (!slide || !title || !bio || !meta || reduced) return;
+    if (!incomingSlide || !title || !bio || !meta) return;
+
+    if (reduced) {
+      outgoingRef.current = null;
+      setOutgoing(null);
+      gsap.set(incomingSlide, { xPercent: 0 });
+      return;
+    }
 
     setupGsap();
+    if (outgoingSlide) {
+      gsap.killTweensOf(outgoingSlide);
+      gsap.set(outgoingSlide, { xPercent: 0 });
+    }
+    gsap.killTweensOf(incomingSlide);
+
     const words = title.querySelectorAll("[data-word]");
-    const tl = gsap.timeline();
+    const tl = gsap.timeline({
+      onComplete: () => {
+        outgoingRef.current = null;
+        setOutgoing(null);
+      },
+    });
     tl.fromTo(
-      slide,
+      incomingSlide,
       { xPercent: -100 },
       { xPercent: 0, duration: DUR.slide, ease: EASE.slide },
       0,
@@ -137,13 +160,14 @@ export function ProjectsShowcase() {
 
     return () => {
       tl.kill();
-      gsap.set([slide, bio, meta, ...words], { clearProps: "opacity" });
+      gsap.set([bio, meta, ...words], { clearProps: "opacity" });
     };
   }, [active, reduced]);
 
   const select = useCallback(
     (cardIndex: number) => {
-      setActive(cardIndex % projects.length);
+      const nextActive =
+        ((cardIndex % projects.length) + projects.length) % projects.length;
 
       const track = trackRef.current;
       const stride = strideRef.current;
@@ -152,6 +176,17 @@ export function ProjectsShowcase() {
       setupGsap();
       gsap.killTweensOf(track);
       setFramed(cardIndex);
+
+      if (nextActive !== active) {
+        if (reduced) {
+          outgoingRef.current = null;
+          setOutgoing(null);
+        } else {
+          outgoingRef.current = active;
+          setOutgoing(active);
+        }
+        setActive(nextActive);
+      }
 
       if (reduced) {
         gsap.set(track, { x: -cardIndex * stride });
@@ -167,7 +202,10 @@ export function ProjectsShowcase() {
         duration: DUR.slide,
         ease: EASE.slide,
         onComplete: () => {
-          const settled = (cardIndex % projects.length) + CENTER;
+          const settled =
+            ((cardIndex % projects.length) + projects.length) %
+              projects.length +
+            CENTER;
           // Snap the track and move the frame to the card now in that slot, in
           // the same tick, so the frame never appears to travel on its own.
           gsap.set(track, { x: -settled * strideRef.current });
@@ -176,7 +214,7 @@ export function ProjectsShowcase() {
         },
       });
     },
-    [reduced],
+    [active, reduced],
   );
 
   /** Arrow buttons: step one project forward/back, wrapping around the set. */
@@ -191,25 +229,34 @@ export function ProjectsShowcase() {
       <div className="grid border-b border-white/15 md:grid-cols-2">
         {/* Left — portrait viewport */}
         <div className="relative h-[54vh] min-h-[320px] overflow-hidden md:h-[74vh] md:border-r md:border-white/15">
-          {projects.map((p, i) => (
-            <div
-              key={p.number}
-              ref={(el) => {
-                slideRefs.current[i] = el;
-              }}
-              aria-hidden={i !== active}
-              className="absolute inset-0"
-              style={{ zIndex: i === active ? 10 : 0 }}
-            >
-              <Image
-                src={p.image}
-                alt={i === active ? `${p.title} — ${p.category}` : ""}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          ))}
+          {projects.map((p, i) => {
+            const isIncoming = i === active;
+            const isOutgoing = i === outgoing;
+            const isVisible = isIncoming || isOutgoing;
+
+            return (
+              <div
+                key={p.number}
+                ref={(el) => {
+                  slideRefs.current[i] = el;
+                }}
+                aria-hidden={!isIncoming}
+                className="absolute inset-0"
+                style={{
+                  zIndex: isIncoming ? 10 : isOutgoing ? 5 : 0,
+                  visibility: isVisible ? "visible" : "hidden",
+                }}
+              >
+                <Image
+                  src={p.image}
+                  alt={isIncoming ? `${p.title} — ${p.category}` : ""}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+            );
+          })}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent"
@@ -221,7 +268,7 @@ export function ProjectsShowcase() {
               <button
                 key={p.number}
                 type="button"
-                onClick={() => select(i)}
+                onClick={() => select(CENTER + i)}
                 aria-label={`Show ${p.title}`}
                 aria-pressed={i === active}
                 className={`h-[3px] transition-all duration-300 ${

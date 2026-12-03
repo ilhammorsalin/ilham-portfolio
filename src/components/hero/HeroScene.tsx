@@ -46,16 +46,19 @@ export default function HeroScene() {
           color1="#0a0a0a"
           color2="#b52a22"
           color3="#111111"
-          envPreset="city"
           grain="on"
-          lightType="env"
+          /* "3d" lights the sphere with an ambient light instead of an HDR
+             env map. @shadergradient/react fetches all three env maps eagerly
+             (city/dawn/lobby, ~1.5 MB each, ~4.5 MB total) from a third-party
+             origin whenever lightType is "env". Don't switch back without
+             self-hosting them. */
+          lightType="3d"
           positionX={-0.1}
           positionY={0}
           positionZ={0}
           range="disabled"
           rangeEnd={40}
           rangeStart={0}
-          reflection={0.4}
           rotationX={0}
           rotationY={130}
           rotationZ={70}

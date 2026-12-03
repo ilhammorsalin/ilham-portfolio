@@ -27,9 +27,12 @@ const ITEMS = [
 export function Toolkit() {
   return (
     <section aria-label="Toolkit" className="bg-void hairline-t">
-      <div className="px-6 py-20 md:px-10 md:py-28">
-        <Eyebrow index="05" label="Toolkit" />
-        <div className="mt-10 md:mt-14">
+      <div className="px-6 py-24 md:px-10 md:py-36 lg:py-44">
+        <div className="flex items-center justify-between gap-4">
+          <Eyebrow index="05" label="Toolkit" />
+          <p className="label-caps text-dim">Drag to move the text</p>
+        </div>
+        <div className="mt-12 md:mt-20">
           <InfinityList items={ITEMS} />
         </div>
         <ul className="sr-only">

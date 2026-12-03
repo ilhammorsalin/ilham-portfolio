@@ -18,7 +18,6 @@ export const EASE = {
 export const DUR = {
   micro: 0.18, // hover micro 150-200ms
   navFade: 0.4, // hero canvas + nav fade-in
-  bootHold: 1.0, // solid black before the reveal
   expand: 0.4, // Pattern C one-shot equivalent
   caption: 0.3, // caption fade-in after expand
   slide: 0.9, // Pattern E visual slide — deliberately unhurried

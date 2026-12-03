@@ -82,8 +82,10 @@ const ENTER_START = [0, 0.16, 0.34, 0.52, 0.7];
 const ENTER_SPAN = 0.16;
 const TOTAL = SLIDES.length;
 
+/* Dark layer over each slide image so the copy stays legible. Heavier in the
+   middle band, where the body text sits over the brightest part of the art. */
 const SCRIM =
-  "linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 42%, rgba(0,0,0,0.78) 100%)";
+  "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.55) 42%, rgba(0,0,0,0.85) 100%)";
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
@@ -303,7 +305,7 @@ export function AboutSection() {
               {slide.meta && (
                 <p className="label-caps mt-4 italic text-fog">{slide.meta}</p>
               )}
-              <p className="mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
+              <p className="mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
                 {slide.body}
               </p>
               {slide.cta && (
@@ -399,7 +401,7 @@ export function AboutSection() {
                   </p>
                 )}
 
-                <p className="slide-body mt-6 max-w-xl text-base font-light leading-relaxed text-fog md:text-lg">
+                <p className="slide-body mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
                   <span className="sr-only">{slide.body}</span>
                   <span aria-hidden>
                     <FlickerChars text={slide.body} />

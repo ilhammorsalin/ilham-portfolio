@@ -17,11 +17,11 @@ const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
 
 /**
  * 01 — Hero.
- * Load sequence [observed shape, estimate timing]:
- *   0-1.0s solid black (CSS boot overlay) -> 1.0-1.4s overlay fades out,
- *   canvas/labels fade in -> randomized glyph flicker over MORSALIN
- *   (Pattern B variant), one line, Chakra Petch 700, justified
- *   edge-to-edge; letter order reshuffles every load.
+ * Load sequence:
+ *   static hero image is the first paint; canvas + labels + nav fade in
+ *   immediately, then randomized glyph flicker over MORSALIN (Pattern B
+ *   variant), one line, Chakra Petch 700, justified edge-to-edge; letter
+ *   order reshuffles every load.
  * The wordmark is painted in the server HTML and is never hidden by JS: it
  * is the LCP element, so the flicker dips from full opacity instead of
  * revealing from opacity 0.
@@ -41,24 +41,24 @@ export function Hero() {
       return;
     }
     const tl = gsap.timeline();
-    // Hero canvas + bottom labels fade in as the CSS boot overlay clears
+    // Hero canvas + labels fade in as soon as JS is ready — no boot hold.
     tl.to(canvasWrapRef.current, {
       opacity: 1,
       duration: DUR.navFade,
       ease: EASE.hover,
-    }, DUR.bootHold);
+    }, 0);
     tl.to(labelsRef.current, {
       opacity: 1,
       duration: DUR.navFade,
       ease: EASE.hover,
-    }, DUR.bootHold);
+    }, 0);
     return () => {
       tl.kill();
     };
   }, [reduced]);
 
-  // Flicker begins as the boot overlay clears; glyphs are already painted.
-  const glyphStart = reduced ? 0 : DUR.bootHold;
+  // Flicker begins immediately; glyphs are already painted.
+  const glyphStart = 0;
 
   return (
     <section id="home" aria-label="Intro" className="relative">
@@ -118,16 +118,8 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Boot overlay: solid black for the first second, then fades.
-          Pure CSS so it never waits on hydration; pointer-events-none keeps
-          it non-blocking. */}
-      <div
-        id="boot-overlay"
-        aria-hidden
-        className="boot-overlay pointer-events-none fixed inset-0 z-[80] bg-black"
-      />
       <noscript>
-        <style>{"#boot-overlay{display:none!important}.boot-fade{opacity:1!important}"}</style>
+        <style>{".boot-fade{opacity:1!important}"}</style>
       </noscript>
     </section>
   );

@@ -30,10 +30,10 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 /** Slots mounted either side of the centre. */
 const RADIUS = 7;
 /** How far an item at the centre is pushed right of the resting text column. */
-const CURVE = 82;
-/** Slots travelled per pixel of pointer drag (0.012 as in the original). */
-const DRAG = 0.012;
-const ARROW = { size: 16, gap: 18 };
+const CURVE = 160;
+/** Slots travelled per pixel of pointer drag. */
+const DRAG = 0.0065;
+const ARROW = { size: 28, gap: 28 };
 const SPRING = { type: "spring", stiffness: 150, damping: 19, mass: 1 } as const;
 
 const modulo = (value: number, divisor: number) =>
@@ -124,11 +124,12 @@ export function InfinityList({ items }: { items: string[] }) {
   return (
     <div
       aria-hidden
+      suppressHydrationWarning
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="relative h-[300px] cursor-ns-resize touch-pan-y select-none overflow-hidden text-[clamp(28px,5.2vw,64px)] font-display font-semibold uppercase leading-[1.05] tracking-[-0.01em] [--row:clamp(38px,6.2vw,76px)] md:h-[400px]"
+      className="relative h-[550px] cursor-ns-resize touch-pan-y select-none overflow-hidden text-[clamp(52px,9.5vw,124px)] font-display font-semibold uppercase leading-[1.05] tracking-[-0.01em] [--row:clamp(72px,11.5vw,148px)] md:h-[750px] lg:h-[800px]"
     >
       {/* Centre marker */}
       <div
@@ -144,20 +145,26 @@ export function InfinityList({ items }: { items: string[] }) {
         const offset = slot - fraction;
         const distance = Math.abs(offset);
         const strength = Math.exp(-0.5 * (distance / 2.05) ** 2);
+        const curveX = Number((strength * CURVE).toFixed(4));
+        const scale = Number((0.94 + strength * 0.075).toFixed(4));
+        const opacity = Number(Math.max(0.14, 1 - distance * 0.13).toFixed(4));
+        const roundedOffset = Number(offset.toFixed(4));
+
         return (
           <div
             key={slot}
+            suppressHydrationWarning
             className="absolute top-1/2 whitespace-nowrap text-white"
             style={
               {
-                left: ARROW.size + ARROW.gap - CURVE,
-                opacity: Math.max(0.14, 1 - distance * 0.13),
+                left: `${ARROW.size + ARROW.gap - CURVE}px`,
+                opacity,
                 transform:
                   "translate3d(calc(var(--curve-x) * 1px), calc(var(--offset) * var(--row) - 50%), 0) scale(var(--scale))",
                 transformOrigin: "left center",
-                "--offset": offset,
-                "--curve-x": strength * CURVE,
-                "--scale": 0.94 + strength * 0.075,
+                "--offset": roundedOffset,
+                "--curve-x": curveX,
+                "--scale": scale,
               } as CSSProperties
             }
           >

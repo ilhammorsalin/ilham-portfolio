@@ -80,6 +80,11 @@
     }
   }
 
+  /* The one italic voice on the site: the 600 slanted cut of the label font. */
+  .label-caps.italic {
+    font-family: var(--font-chakra-italic), var(--font-chakra), sans-serif;
+  }
+
   /* 1px section/row dividers */
   .hairline-t {
     border-top: 1px solid rgb(255 255 255 / 0.15);
@@ -135,14 +140,6 @@
     color: #000000;
   }
 
-  /* Hero boot: solid #000 for 1.0s, then a 0.4s fade (DUR.bootHold /
-     DUR.navFade). CSS-only so the overlay never holds the page black waiting
-     for hydration. */
-  .boot-overlay {
-    opacity: 1;
-    animation: boot-overlay-out 0.4s cubic-bezier(0.25, 1, 0.5, 1) 1s forwards;
-  }
-
   /* 02 — About story wipe: per-character terminal flicker.
      GSAP drives the inline opacity; CSS keeps the copy hidden until then. */
   .char {
@@ -160,22 +157,10 @@
   }
 }
 
-@keyframes boot-overlay-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
 /* Pattern G — sticky overlap releases (and un-pins) when motion is reduced */
 @media (prefers-reduced-motion: reduce) {
   .sticky-release {
     position: static !important;
-  }
-  .boot-overlay {
-    animation: none;
-    opacity: 0;
-    visibility: hidden;
   }
   .char {
     opacity: 1;

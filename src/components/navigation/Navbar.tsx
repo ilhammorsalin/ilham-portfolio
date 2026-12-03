@@ -32,13 +32,12 @@ export function Navbar() {
       gsap.set(navRef.current, { opacity: 1 });
       return;
     }
-    // Load sequence: nav fades in with the hero canvas after the 1.0s black.
+    // Load sequence: nav fades in with the hero canvas, no boot hold.
     gsap.set(navRef.current, { opacity: 0 });
     gsap.to(navRef.current, {
       opacity: 1,
       duration: DUR.navFade,
       ease: EASE.hover,
-      delay: DUR.bootHold,
     });
   }, [reduced]);
 

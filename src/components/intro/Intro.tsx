@@ -3,6 +3,8 @@
 import { Fragment, useRef } from "react";
 import {
   motion,
+  useMotionValue,
+  useMotionValueEvent,
   useScroll,
   useTransform,
   type MotionValue,
@@ -30,25 +32,37 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
  */
 
 const HEADLINE = "Software, interactive experiences & intelligent systems.";
+const DESCRIPTION =
+  "Ilham Morsalin — Computer Science student at BRAC University, focused on web development, interactive experiences, and AI/ML. Building real client work in production alongside side projects and game jams.";
 
-const WORDS = HEADLINE.split(" ");
+const HEADLINE_WORDS = HEADLINE.split(" ");
+const DESCRIPTION_WORDS = DESCRIPTION.split(" ");
+
+const INITIAL_OPACITY = 0.15;
 
 function RevealWord({
   word,
   index,
   total,
+  windowStart,
+  windowEnd,
   progress,
   reduced,
 }: {
   word: string;
   index: number;
   total: number;
+  windowStart: number;
+  windowEnd: number;
   progress: MotionValue<number>;
   reduced: boolean;
 }) {
-  const start = index / total;
-  const end = start + 1 / total;
-  const opacity = useTransform(progress, [start, end], [0, 1]);
+  const span = (windowEnd - windowStart) / total;
+  const start = windowStart + index * span;
+  const end = start + span;
+  const opacity = useTransform(progress, [start, end], [INITIAL_OPACITY, 1], {
+    clamp: true,
+  });
 
   return (
     <motion.span style={{ opacity: reduced ? 1 : opacity }} className="inline-block">
@@ -57,56 +71,88 @@ function RevealWord({
   );
 }
 
+/** Mirror scroll progress into a plain MotionValue so Motion uses JS updates instead of WAAPI ScrollTimeline (which resets opacity after the range ends). */
+function useSyncedProgress(scroll: MotionValue<number>) {
+  const value = useMotionValue(0);
+  useMotionValueEvent(scroll, "change", (latest) => {
+    value.set(latest);
+  });
+  return value;
+}
+
 export function Intro() {
   const reduced = usePrefersReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
+  const headlineRef = useRef<HTMLDivElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: headlineScroll } = useScroll({
+    target: headlineRef,
     offset: ["start start", "end end"],
   });
-
-  // Body copy lands once the headline is nearly resolved.
-  const bioOpacity = useTransform(scrollYProgress, [0.7, 0.95], [0, 1]);
+  const { scrollYProgress: descriptionScroll } = useScroll({
+    target: descriptionRef,
+    offset: ["start start", "end end"],
+  });
+  const headlineProgress = useSyncedProgress(headlineScroll);
+  const descriptionProgress = useSyncedProgress(descriptionScroll);
 
   return (
     <section
       id="intro"
-      ref={sectionRef}
       aria-label="Intro statement"
       className="relative z-10 -mt-[40svh] bg-void hairline-t"
     >
-      <div style={{ height: reduced ? "auto" : "200vh" }}>
+      <div ref={headlineRef} style={{ height: reduced ? "auto" : "200vh" }}>
         <div
           className={
             reduced
               ? "px-6 pt-[calc(45vh+32px)] pb-24 md:px-10 md:pb-32"
-              : "sticky top-0 flex h-svh flex-col justify-end px-6 pb-[8vh] pt-[34vh] md:px-10"
+              : "sticky top-0 flex h-svh flex-col justify-center px-6 md:px-10"
           }
         >
           <Eyebrow index="01" label="Intro" />
-          <h2 className="mt-6 max-w-[20ch] font-display text-[clamp(38px,5.6vw,96px)] font-semibold uppercase leading-[0.95] text-white">
-            {WORDS.map((word, i) => (
+          <h2 className="mt-6 font-display text-[clamp(44px,8vw,150px)] font-semibold uppercase leading-[0.92] text-white">
+            {HEADLINE_WORDS.map((word, i) => (
               <Fragment key={`${word}-${i}`}>
                 <RevealWord
                   word={word}
                   index={i}
-                  total={WORDS.length}
-                  progress={scrollYProgress}
+                  total={HEADLINE_WORDS.length}
+                  windowStart={0.05}
+                  windowEnd={0.7}
+                  progress={headlineProgress}
                   reduced={reduced}
                 />
-                {i < WORDS.length - 1 ? " " : null}
+                {i < HEADLINE_WORDS.length - 1 ? " " : null}
               </Fragment>
             ))}
           </h2>
-          <motion.p
-            style={{ opacity: reduced ? 1 : bioOpacity }}
-            className="mt-8 max-w-xl text-sm font-light leading-relaxed text-fog md:text-base"
-          >
-            Ilham Morsalin — Computer Science student at BRAC University,
-            focused on web development, interactive experiences, and AI/ML.
-            Building real client work in production alongside side projects and
-            game jams.
-          </motion.p>
+        </div>
+      </div>
+
+      <div ref={descriptionRef} style={{ height: reduced ? "auto" : "200vh" }}>
+        <div
+          className={
+            reduced
+              ? "px-6 pb-32 md:px-10"
+              : "sticky top-0 flex h-svh flex-col justify-center px-6 md:px-10"
+          }
+        >
+          <p className="text-left text-[clamp(22px,2.6vw,40px)] font-light leading-relaxed text-fog">
+            {DESCRIPTION_WORDS.map((word, i) => (
+              <Fragment key={`${word}-${i}`}>
+                <RevealWord
+                  word={word}
+                  index={i}
+                  total={DESCRIPTION_WORDS.length}
+                  windowStart={0.1}
+                  windowEnd={0.8}
+                  progress={descriptionProgress}
+                  reduced={reduced}
+                />
+                {i < DESCRIPTION_WORDS.length - 1 ? " " : null}
+              </Fragment>
+            ))}
+          </p>
         </div>
       </div>
     </section>

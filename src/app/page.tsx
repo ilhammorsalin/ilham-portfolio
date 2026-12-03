@@ -1,4 +1,5 @@
 import { Navbar } from "@/components/navigation/Navbar";
+import { ScrollProgressBar } from "@/components/navigation/ScrollProgressBar";
 import { Hero } from "@/components/hero/Hero";
 import { Intro } from "@/components/intro/Intro";
 import { AboutSection } from "@/components/about/AboutSection";
@@ -13,6 +14,7 @@ import { Footer } from "@/components/footer/Footer";
 export default function Home() {
   return (
     <div className="min-h-screen bg-void text-white">
+      <ScrollProgressBar />
       <Navbar />
       <main>
         <Hero />
