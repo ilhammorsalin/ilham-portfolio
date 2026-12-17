@@ -29,7 +29,16 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     const onLoad = () => ScrollTrigger.refresh();
     window.addEventListener("load", onLoad);
 
+    let refreshRaf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(refreshRaf);
+      refreshRaf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    ro.observe(document.body);
+
     return () => {
+      cancelAnimationFrame(refreshRaf);
+      ro.disconnect();
       window.removeEventListener("load", onLoad);
       gsapTickerRemove(raf);
       lenis.destroy();

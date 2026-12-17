@@ -14,8 +14,8 @@ export function CurrentlyBuilding() {
         <Eyebrow index="07" label="Statement" />
         <div className="mt-10 flex flex-wrap gap-3"></div>
         <TextTunnel
-          className="mt-10 h-[60svh] min-h-[360px] w-full text-center font-display text-[clamp(32px,4.5vw,64px)] font-semibold uppercase leading-[1.1] text-white md:h-[70svh]"
-          text={"I turn software\ninto experience"}
+          className="mt-10 h-[60svh] min-h-[360px] w-full text-center font-display text-[clamp(32px,6vw,100px)] font-semibold uppercase leading-[1.1] text-white md:h-[70svh]"
+          text={"I\nturn\nsoftware\ninto\nexperience"}
         />
       </div>
     </section>

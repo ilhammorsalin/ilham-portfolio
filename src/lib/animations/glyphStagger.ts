@@ -1,12 +1,12 @@
 /**
- * Pattern B (variant) — Glyph flicker.
- * Glyphs are painted at full opacity in the server HTML (the hero wordmark
- * is the LCP element, so it must never start at opacity 0). After hydration
- * each glyph blinks — quick dips and recoveries — like a failing neon sign,
- * settling at full opacity. The ORDER of the letters is shuffled on every run
- * (Fisher-Yates), so the sequence is randomized each load.
- * All delays are relative to sequence start (sequence itself starts as the
- * boot overlay clears).
+ * Pattern B (variant) — Glyph reveal.
+ * Glyphs start invisible and arrive one at a time, each fading smoothly up
+ * to full opacity, until the whole word holds. The ORDER of the letters is
+ * shuffled on every run (Fisher-Yates) and the gap between arrivals is
+ * randomized, so the word assembles in a different jumble each load while the
+ * whole reveal still fits inside ~5s.
+ * All delays are relative to sequence start (the hero wordmark mounts once
+ * the scene has painted, so that is the sequence start).
  *
  * Timings target glyphs by INDEX, not character. WORDMARK_HERO's 8 glyphs
  * are all unique, but the index keying keeps the footer / longer marks safe.
@@ -18,13 +18,13 @@ export const WORDMARK = "ILHAM";
 /** Hero wordmark — MORSALIN alone, one giant ultra-condensed line. */
 export const WORDMARK_HERO = "MORSALIN";
 
-/** Seconds between consecutive glyph flickers. */
-const STAGGER = 0.06;
-/** Extra random start jitter per glyph, seconds. */
-const JITTER = 0.04;
-/** On/off dips before a glyph settles, randomized per glyph. */
-const MIN_DIPS = 1;
-const MAX_DIPS = 2;
+/**
+ * Total seconds the arrival window spans, first glyph starting to last.
+ * Slightly under 4s so the final 1s fade lands the completed word at ~5s.
+ */
+export const REVEAL_SPAN = 4;
+/** Length of a single glyph's final fade-in, seconds — a slow glow-up. */
+const FADE_IN = 1;
 
 /** Fisher-Yates shuffle of [0, n). New order on every call. */
 function shuffle(n: number): number[] {
@@ -37,11 +37,11 @@ function shuffle(n: number): number[] {
 }
 
 /**
- * Runs the randomized flicker reveal inside `scope`.
+ * Runs the randomized reveal inside `scope`.
  * Glyph elements must carry [data-glyph-index="<i>"].
  * Respects prefers-reduced-motion by resolving instantly.
  */
-export function runGlyphFlicker(
+export function runGlyphReveal(
   scope: HTMLElement,
   startAt: number,
   reduced: boolean,
@@ -53,20 +53,25 @@ export function runGlyphFlicker(
   }
   // Kill any tweens left by a previous run (StrictMode double-mount safe)
   gsap.killTweensOf(glyphs);
-  // Start from painted state: never hide the LCP element behind JS
-  gsap.set(glyphs, { opacity: 1 });
-  shuffle(glyphs.length).forEach((glyphIdx, i) => {
+  // Everything waits its turn: the word assembles from nothing.
+  gsap.set(glyphs, { opacity: 0 });
+
+  const n = glyphs.length;
+  if (n === 0) return;
+  // One equal time slot per glyph; each glyph arrives at a random point
+  // inside its own slot, so the order AND the spacing read as random while
+  // the last arrival still lands inside REVEAL_SPAN.
+  const slot = REVEAL_SPAN / n;
+  shuffle(n).forEach((glyphIdx, i) => {
     const el = glyphs[glyphIdx];
     const tl = gsap.timeline({
-      delay: startAt + i * STAGGER + Math.random() * JITTER,
+      delay: startAt + i * slot + Math.random() * slot * 0.5,
     });
-    const dips = MIN_DIPS + Math.floor(Math.random() * (MAX_DIPS - MIN_DIPS + 1));
-    for (let d = 0; d < dips; d++) {
-      // drop to a dim value, then recover
-      tl.to(el, { opacity: 0.08 + Math.random() * 0.22, duration: 0.06 + Math.random() * 0.1 });
-      tl.to(el, { opacity: 1, duration: 0.04 + Math.random() * 0.04 });
-    }
-    // settle: stay visible for good
-    tl.to(el, { opacity: 1, duration: 0.16, ease: "power2.out" });
+    // One smooth fade from invisible to full — no blink, no flicker.
+    tl.fromTo(
+      el,
+      { opacity: 0 },
+      { opacity: 1, duration: FADE_IN, ease: "power2.out" },
+    );
   });
 }

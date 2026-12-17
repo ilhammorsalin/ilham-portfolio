@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { gsap } from "gsap";
 import { setupGsap } from "@/lib/animations/gsapSetup";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -106,12 +105,6 @@ export function Banner({
           className="invert-fill mt-10 border border-hairline px-6 py-3 label-caps"
         >
           [ {ctaLabel} ]
-          <ArrowUpRight
-            size={13}
-            strokeWidth={1.5}
-            aria-hidden
-            className="arrow-badge"
-          />
         </a>
       </div>
     </section>

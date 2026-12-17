@@ -14,7 +14,7 @@
 import { STICKY_TOP } from "./motionTokens";
 
 export const OVERLAP_RUNWAY = "40svh";
-export const STICKY_TOP_CLASS = "sticky top-[44px] z-40";
+export const STICKY_TOP_CLASS = "sticky top-[52px] z-40";
 
 export const STICKY = {
   topPx: STICKY_TOP,

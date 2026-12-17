@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
 import { CONTACT } from "@/lib/projects";
 import { Eyebrow } from "@/components/ui-bits/Eyebrow";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -99,12 +98,6 @@ export function Contact() {
           className="invert-fill mt-14 border border-hairline px-8 py-4 label-caps"
         >
           Email Me
-          <ArrowUpRight
-            size={14}
-            strokeWidth={1.5}
-            aria-hidden
-            className="arrow-badge"
-          />
         </a>
         <p className="label-caps mt-8 text-dim">{CONTACT.email}</p>
       </div>

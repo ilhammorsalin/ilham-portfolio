@@ -231,7 +231,7 @@ export function TextTunnel({
       const clock = new THREE.Clock();
       let frame = 0;
       const tick = () => {
-        uniforms.uTime.value +=
+        uniforms.uTime.value -=
           Math.min(clock.getDelta(), 0.05) * (SCROLL_SPEED / 100);
         renderer.render(scene, camera);
         frame = requestAnimationFrame(tick);

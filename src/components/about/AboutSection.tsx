@@ -16,29 +16,21 @@ interface Slide {
   eyebrowLabel: string;
   title: string;
   meta?: string;
-  body: string;
+  /** Optional: the About bio lives in the Intro statement, not here. */
+  body?: string;
   image: string;
   cta?: { href: string; label: string };
 }
 
 /**
- * 02 — About / What I Build, told as one scroll-driven story.
- * Ported from references/gpt1.html: five stacked slides pinned in place
+ * 02 — What I Build, told as one scroll-driven story.
+ * Ported from references/gpt1.html: four stacked slides pinned in place
  * while the scroll wipes each one upward from the bottom edge. The text of
  * every slide stays locked to the exact center; only the artwork and its
  * dark scrim move. Each incoming slide's copy appears through a randomized
  * per-character terminal flicker.
  */
 const SLIDES: Slide[] = [
-  {
-    key: "about",
-    eyebrowIndex: "02",
-    eyebrowLabel: "About",
-    title: "About",
-    body: "Computer Science at BRAC University. Real client work already in production — from a luxury furniture redesign to a 3D artist portfolio — plus focus tools, AI recipes and a game-jam build.",
-    image: "/images/about-banner.jpg",
-    cta: { href: "/resume.pdf", label: "[ More About Me ]" },
-  },
   {
     key: "web",
     eyebrowIndex: "03",
@@ -77,10 +69,14 @@ const SLIDES: Slide[] = [
   },
 ];
 
-/** Scroll progress at which each slide starts wiping up, and how long it takes. */
-const ENTER_START = [0, 0.16, 0.34, 0.52, 0.7];
-const ENTER_SPAN = 0.16;
 const TOTAL = SLIDES.length;
+/** How long one slide's wipe-up takes, as a slice of the pin runway. */
+const ENTER_SPAN = 0.16;
+/**
+ * Scroll progress at which each slide starts wiping up. Derived from the slide
+ * count so adding or removing a slide keeps the sequence evenly spaced.
+ */
+const ENTER_START = SLIDES.map((_, i) => (i / TOTAL) * (1 - ENTER_SPAN));
 
 /* Dark layer over each slide image so the copy stays legible. Heavier in the
    middle band, where the body text sits over the brightest part of the art. */
@@ -276,7 +272,7 @@ export function AboutSection() {
     }
   };
 
-  // Reduced motion: no pin, no wipe — the same five slides in plain flow.
+  // Reduced motion: no pin, no wipe — the same slides in plain flow.
   if (reduced) {
     return (
       <section id="about" aria-label="About" className="bg-void hairline-t">
@@ -305,9 +301,11 @@ export function AboutSection() {
               {slide.meta && (
                 <p className="label-caps mt-4 italic text-fog">{slide.meta}</p>
               )}
-              <p className="mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
-                {slide.body}
-              </p>
+              {slide.body && (
+                <p className="mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
+                  {slide.body}
+                </p>
+              )}
               {slide.cta && (
                 <a
                   href={slide.cta.href}
@@ -333,7 +331,7 @@ export function AboutSection() {
 
   return (
     <section id="about" aria-label="About" className="relative bg-void hairline-t">
-      <div ref={pinRef} className="relative h-[600vh]">
+      <div ref={pinRef} className="relative h-[480vh]">
         <div className="sticky top-0 h-svh w-full overflow-hidden bg-void">
           {SLIDES.map((slide, index) => (
             <article
@@ -401,12 +399,14 @@ export function AboutSection() {
                   </p>
                 )}
 
-                <p className="slide-body mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
-                  <span className="sr-only">{slide.body}</span>
-                  <span aria-hidden>
-                    <FlickerChars text={slide.body} />
-                  </span>
-                </p>
+                {slide.body && (
+                  <p className="slide-body mt-6 max-w-xl text-base font-medium leading-relaxed text-fog md:text-lg">
+                    <span className="sr-only">{slide.body}</span>
+                    <span aria-hidden>
+                      <FlickerChars text={slide.body} />
+                    </span>
+                  </p>
+                )}
 
                 {slide.cta && (
                   <a

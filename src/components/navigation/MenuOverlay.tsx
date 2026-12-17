@@ -63,18 +63,18 @@ export function MenuOverlay({ open, onClose, onNavigate }: MenuOverlayProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: EASE.framerHover }}
         >
-          <div className="flex h-9 items-center justify-between px-4">
-            <span className="font-display text-[15px] font-bold tracking-[0.08em] text-white">
-              ILHAM<span className="text-fog">/</span>
-            </span>
+          <div className="relative flex h-11 items-center px-4 md:px-6">
             <button
               type="button"
               onClick={onClose}
               aria-label="Close menu"
-              className="flex h-8 w-8 items-center justify-center text-white"
+              className="flex h-9 w-9 items-center justify-center text-white"
             >
-              <X size={18} strokeWidth={1.5} aria-hidden />
+              <X size={20} strokeWidth={1.5} aria-hidden />
             </button>
+            <span className="absolute left-1/2 -translate-x-1/2 font-display text-[15px] font-bold tracking-[0.08em] text-white">
+              ILHAM<span className="text-fog">/</span>
+            </span>
           </div>
 
           <nav aria-label="Mobile" className="flex flex-1 flex-col justify-center px-6">

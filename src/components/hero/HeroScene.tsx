@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import * as THREE from "three";
 
 // Three.js >=0.163 removed legacy shader chunks that @shadergradient/react still includes
@@ -16,14 +17,29 @@ import { ShaderGradient, ShaderGradientCanvas } from "@shadergradient/react";
 
 /**
  * Hero background — animated 3D gradient (ShaderGradient).
- * Lives behind the ILHAM wordmark; lazy-loaded by Hero with the static
- * fallback image underneath, so the section never flashes empty.
+ * Lives behind the ILHAM wordmark; lazy-loaded by Hero, which paints the
+ * void black underneath while the chunk loads, then shows the gradient
+ * directly (no still-image flash).
  *
  * Colors follow the DESIGN-2.md palette: black-void base with the red
  * flare accent (#B52A22 / #E04435). The third color is a deep ink so
  * the gradient stays monochrome-dominant with a controlled red glow.
  */
-export default function HeroScene() {
+export default function HeroScene({ onReady }: { onReady?: () => void }) {
+  // ShaderGradientCanvas exposes no "first frame" event, so two frames after
+  // mount is the closest reliable signal that the shader has painted.
+  useEffect(() => {
+    if (!onReady) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => onReady());
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [onReady]);
+
   return (
     <div className="absolute inset-0" aria-hidden>
       <ShaderGradientCanvas

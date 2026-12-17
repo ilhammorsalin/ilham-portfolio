@@ -14,22 +14,25 @@ import { Footer } from "@/components/footer/Footer";
 export default function Home() {
   return (
     <div className="min-h-screen bg-void text-white">
-      <ScrollProgressBar />
-      <Navbar />
-      <main>
-        <Hero />
-        {/* 01 — Intro statement */}
-        <Intro />
-        {/* 02 — About & Capabilities (Combined Section 2 & 3) */}
-        <AboutSection />
-        {/* 04 — All Projects (Combined Section 4) */}
-        <FeaturedWork />
-        <Toolkit />
-        <JourneyRows />
-        <CurrentlyBuilding />
-        <Metrics />
-        <Contact />
-      </main>
+      {/* Curtain layer: opaque and above the footer so it can slide off it. */}
+      <div className="relative z-10 bg-void">
+        <ScrollProgressBar />
+        <Navbar />
+        <main>
+          <Hero />
+          {/* 01 — Intro statement */}
+          <Intro />
+          {/* 02 — About & Capabilities (Combined Section 2 & 3) */}
+          <AboutSection />
+          {/* 04 — All Projects (Combined Section 4) */}
+          <FeaturedWork />
+          <Toolkit />
+          <JourneyRows />
+          <CurrentlyBuilding />
+          <Metrics />
+          <Contact />
+        </main>
+      </div>
       <Footer />
     </div>
   );

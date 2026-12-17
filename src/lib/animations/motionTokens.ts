@@ -31,6 +31,6 @@ export const DUR = {
 export const LENIS_CONFIG = { lerp: 0.09 } as const;
 
 /** Fixed nav height — scroll offsets + Pattern G pin top. */
-export const NAV_HEIGHT = 36;
-/** Pattern G — wordmark pinned top offset. */
-export const STICKY_TOP = 44;
+export const NAV_HEIGHT = 44;
+/** Pattern G — wordmark pinned top offset (nav height + 8px breathing room). */
+export const STICKY_TOP = 52;

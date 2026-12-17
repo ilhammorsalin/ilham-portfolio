@@ -93,10 +93,12 @@
     border-bottom: 1px solid rgb(255 255 255 / 0.15);
   }
 
-  /* Pattern D — invert-fill hover: transparent -> #FFF, text -> #000, arrow badge appears */
+  /* Pattern D — invert-fill hover: transparent -> #FFF, text -> #000 */
   .invert-fill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 10px;
     background-color: transparent;
     color: #fff;
@@ -145,6 +147,25 @@
   .char {
     display: inline-block;
     opacity: 0;
+  }
+
+  /* Nav logo: instant red on hover — a masked copy of /icon.png in flare. */
+  .logo-mark {
+    position: relative;
+    display: inline-block;
+  }
+  .logo-mark .logo-red {
+    position: absolute;
+    inset: 0;
+    background: #e04435;
+    -webkit-mask: url("/icon.png") center / contain no-repeat;
+    mask: url("/icon.png") center / contain no-repeat;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .logo-mark:hover .logo-red,
+  .logo-mark:focus-visible .logo-red {
+    opacity: 1;
   }
 
   /* Red accent micro-dose: eyebrow indicator dot */

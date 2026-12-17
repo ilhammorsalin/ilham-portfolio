@@ -3,13 +3,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { setupGsap } from "@/lib/animations/gsapSetup";
-import { WORDMARK, WORDMARK_HERO, runGlyphFlicker } from "@/lib/animations/glyphStagger";
+import { WORDMARK, WORDMARK_HERO, runGlyphReveal } from "@/lib/animations/glyphStagger";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 interface GlyphWordmarkProps {
   /** Wordmark text. Defaults to the 5-glyph footer brand mark. */
   text?: string;
-  /** Run the flicker reveal (hero only). Footer renders static. */
+  /** Run the randomized glyph reveal (hero only). Footer renders static. */
   animated?: boolean;
   /** Delay before the sequence starts, seconds (absolute from mount). */
   startAt?: number;
@@ -37,8 +37,9 @@ const FACE_CLASS: Record<"display" | "hero", string> = {
 
 /**
  * Wordmark built from per-glyph spans.
- * Randomized flicker reveal (Pattern B variant) on the hero; the footer
- * renders the static ILHAM brand mark in equal slots.
+ * Randomized glyph reveal (Pattern B variant) on the hero — letters fade in
+ * one by one, shuffled, over ~5s; the footer renders the static ILHAM brand
+ * mark in equal slots.
  */
 export function GlyphWordmark({
   text = WORDMARK,
@@ -54,7 +55,7 @@ export function GlyphWordmark({
   useEffect(() => {
     if (!animated || !rootRef.current) return;
     setupGsap();
-    runGlyphFlicker(rootRef.current, startAt, reduced);
+    runGlyphReveal(rootRef.current, startAt, reduced);
     return () => {
       // StrictMode double-mount: kill tweens created by the first run
       gsap.killTweensOf(rootRef.current?.querySelectorAll("[data-glyph-index]") ?? []);
@@ -70,9 +71,12 @@ export function GlyphWordmark({
     word.split("").map((char) => ({ char, index: next++ })),
   );
 
-  const glyphClass = justified
-    ? `block shrink-0 text-white ${FACE_CLASS[face]}`
-    : `flex-1 text-center text-white ${FACE_CLASS[face]}`;
+  // Animated glyphs render hidden so the first painted frame does not flash
+  // the whole word before GSAP takes over (GSAP writes inline opacity, which
+  // wins over this class).
+  const glyphClass = `${
+    justified ? "block shrink-0" : "flex-1 text-center"
+  } text-white ${FACE_CLASS[face]}${animated ? " opacity-0" : ""}`;
 
   let content: ReactNode;
   if (stacked) {

@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { gsap } from "gsap";
 import { setupGsap } from "@/lib/animations/gsapSetup";
 import { DUR, EASE } from "@/lib/animations/motionTokens";
@@ -358,12 +358,6 @@ export function ProjectsShowcase() {
               className="invert-fill mt-8 border border-hairline px-5 py-2.5 label-caps"
             >
               [ View Project ]
-              <ArrowUpRight
-                size={13}
-                strokeWidth={1.5}
-                aria-hidden
-                className="arrow-badge"
-              />
             </a>
           </div>
         </div>
